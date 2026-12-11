@@ -1,0 +1,114 @@
+---
+// Signup box for Felipe's newsletter. The endpoint lives in the bossolani.com repo (worker/).
+const API_URL = import.meta.env.PUBLIC_NEWSLETTER_API_URL ?? 'https://api.bossolani.com';
+const TURNSTILE_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? 'REPLACE_WITH_TURNSTILE_SITE_KEY';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const path = Astro.url.pathname.slice(base.length);
+const source = path.startsWith('/etapas/') ? 'roadmap-etapa' : 'roadmap-home';
+---
+<aside class="newsletter">
+  <p class="nl-title">Newsletter</p>
+  <p class="nl-text">
+    Engenharia e IA na prática, vistas de dentro de fintech e banco. Um texto curto e links comentados, a cada duas
+    semanas. Novidades do roadmap também saem por lá.
+  </p>
+  <form class="nl-form" data-api={API_URL} data-source={source} novalidate>
+    <div class="nl-row">
+      <label class="nl-sr" for="nl-email">E-mail</label>
+      <input id="nl-email" class="nl-input" type="email" name="email" placeholder="seu@email.com" autocomplete="email" required />
+      <button class="nl-button" type="submit">Inscrever</button>
+    </div>
+    <input class="nl-sr" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <div class="cf-turnstile" data-sitekey={TURNSTILE_SITE_KEY} data-size="flexible" data-appearance="interaction-only"></div>
+    <p class="nl-status" role="status" aria-live="polite"></p>
+  </form>
+  <p class="nl-note">Por <a href="https://bossolani.com/newsletter/" target="_blank" rel="noopener">Felipe Bossolani</a>. Sem spam, um clique para sair.</p>
+</aside>
+
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
+<script>
+  const messages: Record<string, string> = {
+    ok: 'Quase lá: enviei um link de confirmação para o seu e-mail.',
+    invalid_email: 'Esse e-mail não parece válido.',
+    captcha: 'Não consegui validar que você não é um robô. Tente de novo.',
+    default: 'Algo deu errado. Tente de novo em instantes.',
+  };
+
+  document.querySelectorAll<HTMLFormElement>('.nl-form').forEach((form) => {
+    const status = form.querySelector<HTMLElement>('.nl-status')!;
+    const button = form.querySelector<HTMLButtonElement>('.nl-button')!;
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const turnstile = String(data.get('cf-turnstile-response') ?? '');
+      if (!form.querySelector<HTMLInputElement>('input[type=email]')!.checkValidity()) {
+        status.textContent = messages.invalid_email;
+        return;
+      }
+      if (!turnstile) {
+        status.textContent = 'Aguarde a verificação anti-robô e tente de novo.';
+        return;
+      }
+
+      button.disabled = true;
+      status.textContent = 'Enviando…';
+      try {
+        const res = await fetch(`${form.dataset.api}/newsletter/subscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: String(data.get('email') ?? '').trim(),
+            turnstile,
+            source: form.dataset.source,
+            website: data.get('website'),
+          }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok) {
+          form.classList.add('is-done');
+          status.textContent = messages.ok;
+          return;
+        }
+        status.textContent = messages[body.error] ?? messages.default;
+      } catch {
+        status.textContent = messages.default;
+      }
+      button.disabled = false;
+      (window as any).turnstile?.reset(form.querySelector('.cf-turnstile'));
+    });
+  });
+</script>
+
+<style>
+  .newsletter {
+    margin-top: 3rem;
+    padding: 1.25rem 1.4rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+  }
+  .nl-title { font: 600 0.75rem var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin: 0; }
+  .nl-text { margin: 0.4rem 0 0.9rem; color: var(--ink); font-size: 0.95rem; line-height: 1.5; }
+  .nl-row { display: flex; gap: 0.5rem; }
+  .nl-input {
+    flex: 1; min-width: 0; font: 0.95rem var(--sans); color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 0.55rem 0.8rem;
+  }
+  .nl-input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .nl-button {
+    font: 600 0.9rem var(--sans); color: #fff; background: var(--accent);
+    border: 0; border-radius: 6px; padding: 0.55rem 1rem; cursor: pointer;
+  }
+  .nl-button:disabled { opacity: 0.6; cursor: default; }
+  .cf-turnstile { margin-top: 0.6rem; }
+  .nl-status { margin: 0.5rem 0 0; min-height: 1.4em; font-size: 0.88rem; color: var(--ink); }
+  .nl-form.is-done .nl-row, .nl-form.is-done .cf-turnstile { display: none; }
+  .nl-form.is-done .nl-status { font-weight: 600; color: var(--accent); }
+  .nl-note { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--muted); }
+  .nl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 480px) { .nl-row { flex-direction: column; } }
+</style>
