@@ -143,7 +143,7 @@ Roadmap de Engenharia de IA
 
 ## Newsletter
 
-Escrevo uma newsletter quinzenal sobre engenharia e IA na prática, vistas de dentro de fintech e banco. Novidades deste roadmap também saem por lá. [Inscreva-se em bossolani.com/newsletter](https://bossolani.com/newsletter/).
+Estou começando uma newsletter quinzenal sobre engenharia e IA na prática, vistas de dentro do mercado financeiro. Novidades deste roadmap também vão sair por lá. [Entre na lista em bossolani.com/newsletter](https://bossolani.com/newsletter/).
 
 ## Créditos
 
