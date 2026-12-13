@@ -1,7 +1,7 @@
 ---
 // Signup box for Felipe's newsletter. The endpoint lives in the bossolani.com repo (worker/).
 const API_URL = import.meta.env.PUBLIC_NEWSLETTER_API_URL ?? 'https://api.bossolani.com';
-const TURNSTILE_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? 'REPLACE_WITH_TURNSTILE_SITE_KEY';
+const TURNSTILE_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '0x4AAAAAAGtusjzbIQ-YBkg2';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const path = Astro.url.pathname.slice(base.length);
